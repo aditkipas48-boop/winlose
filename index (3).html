@@ -1,0 +1,77 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Win Lose ML</title>
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{font:700 16px system-ui,sans-serif;color:#fff;background:transparent}
+#ov{width:640px;transform-origin:0 0;padding:8px}
+.rk{font-size:30px;letter-spacing:2px;color:#e6d8ff;text-shadow:0 0 10px #8b5cff}
+#hs{display:flex;gap:6px;margin:8px 0}#hs i{flex:1;height:48px;border-radius:8px;background:#1b0d3acc;font:800 28px/48px system-ui;text-align:center}
+#hs .W{background:#12995f}#hs .L{background:#c92a4b}
+.bx{display:flex;align-items:center;justify-content:space-around;background:linear-gradient(100deg,#2b1160ee,#6d3bd9ee);border:3px solid #b69cff;border-radius:20px;padding:10px;text-align:center}
+small{display:block;font-size:18px;color:#d5c8ff}b{font-size:64px}.g{color:#5dffb0}.r{color:#ff7a95}
+#tx{margin-top:8px;padding:10px;border-radius:30px;background:#4a22a8ee;border:2px solid #b69cff;text-align:center;font-size:24px}
+#pop{position:absolute;left:8px;right:8px;top:80px;padding:36px;border-radius:24px;font-size:58px;letter-spacing:12px;text-align:center;opacity:0;transform:translateY(-40px) scale(.9);transition:.4s cubic-bezier(.2,1.6,.4,1)}
+#pop.on{opacity:1;transform:none}
+#cp{max-width:420px;margin:auto;padding:16px;display:grid;gap:10px;grid-template-columns:1fr 1fr;background:#12082a;min-height:100vh;align-content:start}
+#cp>*{grid-column:span 2}#cp .h{grid-column:span 1}
+button,input,select{font:inherit;padding:14px;border-radius:12px;border:0;width:100%}button{color:#fff;background:#4a22a8}
+#W,#L{height:34vh;font-size:34px}#W{background:#12995f}#L{background:#c92a4b}
+label{display:grid;gap:4px;font-size:13px;color:#d5c8ff}
+#cd{position:relative;width:214px;height:267px;transform-origin:0 0;text-align:center;padding-top:14px;text-shadow:0 2px 4px #000}
+#cd svg{width:128px;height:128px;filter:drop-shadow(0 0 12px #b69cff)}#crk{font-size:22px;color:#c9a6ff}#cst{font-size:30px;line-height:1.2}#cwl{font-size:18px}
+#cpop{position:absolute;left:6px;right:6px;top:45px;padding:22px 0;border-radius:14px;font-size:30px;letter-spacing:3px;opacity:0;transform:scale(.6);transition:.35s cubic-bezier(.2,1.6,.4,1)}#cpop.on{opacity:1;transform:none}
+</style>
+<body>
+<div id="ov" hidden><div class="rk" id="rk"></div><div id="hs"></div>
+<div class="bx"><div><small>★ BINTANG</small><b id="st"></b></div><div><small>WIN / LOSE</small><b><span class="g" id="w"></span>-<span class="r" id="l"></span></b></div><div><small>WIN RATE</small><b id="wr"></b></div></div>
+<div id="tx"></div><div id="pop"></div></div>
+<div id="cd" hidden><svg viewBox="0 0 100 100"><path d="M50 4L90 24 82 70 50 96 18 70 10 24Z" fill="#4a22a8" stroke="#ffd76a" stroke-width="5"/><path d="M50 20L72 44 50 80 28 44Z" fill="#b69cff"/><path d="M50 20L60 44 50 80 40 44Z" fill="#eee4ff"/></svg>
+<div id="crk"></div><div id="cst"></div><div id="cwl"><span class="g">WIN <span id="cw"></span></span> | <span class="r">LOSE <span id="cl"></span></span></div><div id="cpop"></div></div>
+<div id="cp" hidden><div id="sum"></div>
+<button class="h" id="W">WIN</button><button class="h" id="L">LOSE</button>
+<button class="h" id="U">↶ Undo</button><button class="h" id="R">Reset W/L</button>
+<label class="h">Rank<select id="r"></select></label><label class="h">Bintang<input id="s" type="number" min="0"></label>
+<label>Teks bawah<input id="t"></label><button id="save">Simpan perubahan</button>
+<label>URL overlay (tempel di Streamingin)<input id="url" readonly></label><button id="copy">Salin URL</button><button id="copy2">Salin URL kartu kecil</button><div id="msg"></div></div>
+<script>
+var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),over=q.has('overlay'),card=q.has('card');
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var room=q.get('room')||load('sw_room');
+if(!room){room='swml-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),function(n){return (n%36).toString(36)}).join('')}
+if(!over)keep('sw_room',room);
+var S={r:'LEGEND IV',s:0,t:'JANGAN LUPA TAP TAP LAYAR',w:0,l:0,h:[],ev:'',id:0,prev:null,v:0},api='https://ntfy.sh/'+room;
+try{Object.assign(S,JSON.parse(load('sw_'+room))||{})}catch(e){}
+var timer;
+function show(){
+ if(!over){$('sum').textContent='Skor: '+S.w+' - '+S.l+'  |  ★ '+S.s;$('r').value=S.r;$('s').value=S.s;$('t').value=S.t;return}
+ $('crk').textContent=S.r;$('cst').textContent='★ '+S.s;$('cw').textContent=S.w;$('cl').textContent=S.l;
+ var n=S.w+S.l,h=S.h.slice(-10);$('rk').textContent='RANK : '+S.r;$('st').textContent=S.s;$('w').textContent=S.w;$('l').textContent=S.l;
+ $('wr').textContent=(n?(S.w/n*100).toFixed(1):'0')+'%';$('tx').textContent=S.t;$('hs').innerHTML='';
+ for(var i=0;i<10;i++){var e=document.createElement('i');if(h[i]){e.className=h[i]=='W'?'W':'L';e.textContent=e.className}$('hs').appendChild(e)}
+}
+function popup(){var p=$(card?'cpop':'pop'),win=S.ev=='W';p.textContent=win?'VICTORY':'DEFEAT';p.style.background=win?'#12995f':'#c92a4b';p.classList.add('on');clearTimeout(timer);timer=setTimeout(function(){p.classList.remove('on')},3500)}
+function send(){
+ S.v=Date.now();keep('sw_'+room,JSON.stringify(S));show();$('msg').textContent='Mengirim…';
+ var o=Object.assign({},S,{prev:null,h:S.h.slice(-10)});
+ fetch(api,{method:'POST',body:JSON.stringify(o)}).then(function(r){$('msg').textContent=r.ok?'✓ Terkirim':'Gagal ('+r.status+'), tekan Simpan perubahan lagi'}).catch(function(){$('msg').textContent='Tidak ada koneksi, tekan Simpan perubahan lagi'})
+}
+function snap(){S.prev=JSON.stringify(Object.assign({},S,{prev:null}))}
+function form(){S.r=$('r').value;S.s=Math.max(0,+$('s').value||0);S.t=$('t').value}
+function match(x){snap();if(x=='W'){S.w++;S.s++}else{S.l++;S.s=Math.max(0,S.s-1)}S.h=S.h.concat(x).slice(-10);S.ev=x;S.id=Date.now();send()}
+if(over){
+ var el=$(card?'cd':'ov');el.hidden=false;var sc=function(){el.style.transform='scale('+(card?Math.min(innerWidth/214,innerHeight/267):innerWidth/640)+')'};sc();onresize=sc;show();
+ new EventSource(api+'/sse?since=12h').onmessage=function(m){
+  try{var d=JSON.parse(JSON.parse(m.data).message);if(!(d.v>S.v))return;var baru=d.id!==S.id&&Date.now()-d.id<15000;S=d;keep('sw_'+room,JSON.stringify(S));show();if(baru)popup()}catch(e){}};
+}else{
+ $('cp').hidden=false;
+ ['WARRIOR','ELITE','MASTER','GRANDMASTER','EPIC','LEGEND','MYTHIC','MYTHICAL HONOR','MYTHICAL GLORY','MYTHICAL IMMORTAL'].forEach(function(n){
+  var tier=/^(MYTH)/.test(n)?['']:['V','IV','III','II','I'];tier.forEach(function(t){$('r').add(new Option((n+' '+t).trim()))})});
+ $('url').value=location.origin+location.pathname+'?overlay&room='+room;
+ $('W').onclick=function(){match('W')};$('L').onclick=function(){match('L')};
+ $('U').onclick=function(){if(!S.prev)return;var p=JSON.parse(S.prev);p.ev='';p.id=S.id;S=p;send()};
+ var armed=0;$('R').onclick=function(){if(Date.now()-armed>3000){armed=Date.now();$('msg').textContent='Tekan Reset sekali lagi untuk konfirmasi';return}snap();S.w=S.l=0;S.h=[];S.ev='';send()};
+ $('save').onclick=function(){form();send()};
+ $('copy').onclick=function(){$('url').select();navigator.clipboard.writeText($('url').value).then(function(){$('msg').textContent='URL disalin'})};
+ $('copy2').onclick=function(){$('url').value=location.origin+location.pathname+'?overlay&card&room='+room;$('copy').onclick()};
+ show();
+}
+</script>
